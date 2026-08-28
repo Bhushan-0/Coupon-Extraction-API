@@ -1,19 +1,25 @@
 const app = require("./app");
-const env = require("./config/env");
 const connectMongo = require("./config/database");
 
-const startServer = async() => {
-    try {
-        await connectMongo();
+let isConnected = false;
 
-        app.listen(env.port, () => {
-            console.log(`API running on http://localhost:${env.port}`);
-            console.log(`Swagger docs available at http://localhost:${env.port}/api-docs`);
-        });
+const handler = async (req, res) => {
+    try {
+        if (!isConnected) {
+            await connectMongo();
+            isConnected = true;
+        }
+
+        return app(req, res);
     } catch (error) {
-        console.error("Failed to start server:", error);
-        process.exit(1);
+        console.error("Failed to connect to MongoDB:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Database connection failed",
+            data: null
+        });
     }
 };
 
-startServer();
+module.exports = handler;
